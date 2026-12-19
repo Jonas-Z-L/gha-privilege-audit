@@ -38,6 +38,14 @@
 Drop it into your repo and run it before you commit: it prints the problem with file names and
 line numbers, and exits non-zero, so a pre-commit hook or CI step can gate on it.
 
+## 常见问题（误报怎么判断）
+
+- **说权限缺失，但我明明写了**：脚本只认 workflow 顶层和 job 级的 `permissions:` 键。写 `permissions: read-all` 或 `write-all` 都会被当成"没按最小权限给"，先换成 `permissions: {}`，再给需要的 job 单独加。
+- **说 `${{ }}` 注入，可那是个数字**：判定看的是来源，不是类型。只要值来自 `github.event.*`（PR 标题、分支名、commit message），提交者就能控制，一律算注入。
+- **用了 pull_request_target，但我没 checkout**：只有同时出现 checkout 且 `ref` 指向 `github.event.pull_request.head.sha` 才判 CRITICAL，单独用触发方式不会报。
+- **想让它顺手修**：`python3 gha_audit.py .github/workflows --fix` 只补缺失的 `permissions` 块、只打印需要钉 SHA 的 action，不改业务逻辑，改完照旧 review diff。
+- **退出码**：出现 CRITICAL 或 HIGH 返回 1，只有 LOW 返回 0，所以能直接挂在 CI 或 pre-commit 上挡合并。
+
 ## 许可
 
 MIT
